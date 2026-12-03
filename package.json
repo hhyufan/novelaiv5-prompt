@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "@mokidown/sdk": "file:../sdk"
+    "@mokidown/sdk": "file:../../mokidown/plugins/sdk"
   }
 }
