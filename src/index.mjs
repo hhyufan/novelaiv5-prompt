@@ -1,4 +1,6 @@
 import { definePlugin } from '@mokidown/sdk';
+import blockedLight from './assets/blocked-light.webp';
+import blockedDark from './assets/blocked-dark.webp';
 import { NAIV5_FILE_ICON_SVG } from './icon.mjs';
 import { naiv5LanguageDefinition } from './language.mjs';
 import {
@@ -16,6 +18,7 @@ import {
   tokenizePromptText,
 } from './parser.mjs';
 
+const BLOCKED_ART = { light: blockedLight, dark: blockedDark };
 const VIEW_ID = 'novelaiv5.viewer';
 const FILE_PRESENTATION_ID = 'novelaiv5.rating';
 
@@ -39,14 +42,17 @@ function isNaiv5Doc(doc) {
   return Boolean(doc?.name && /\.naiv5$/i.test(doc.name));
 }
 
-function buildViewModel(doc, config) {
+function buildViewModel(doc, { rating, hidden, imageRatingLimit }) {
   const content = doc?.content || '';
-  const rating = readFileRating(content);
-  const { hidden, imageRatingLimit } = resolveFileRatingVisibility(rating, config.maxRatingLevel);
   const title = (doc?.name || 'NovelAI V5').replace(/\.naiv5$/i, '');
   const blocks = [{ type: 'heading', level: 1, text: title, align: 'center', badge: ratingBadge(rating) }];
   if (hidden) {
-    blocks.push({ type: 'empty', description: '该文件的分级超过当前显示上限。' });
+    blocks.push({
+      type: 'empty',
+      title: '文档内容已屏蔽',
+      description: '该文件的分级超过当前显示上限。',
+      art: BLOCKED_ART,
+    });
     return { blocks };
   }
   const parsed = parseNaiv5Document(content);
@@ -157,10 +163,12 @@ definePlugin(async (sdk) => {
     const effective =
       overrideContent !== null ? { ...doc, content: overrideContent } : doc;
     const rating = readFileRating(effective.content);
-    const previousRating = openedDocs.get(effective.id);
-    openedDocs.set(effective.id, rating);
-    if (previousRating !== undefined && previousRating !== rating) void refreshFileList();
-    const model = buildViewModel(effective, config);
+    const previous = openedDocs.get(effective.id);
+    const visibility = resolveFileRatingVisibility(rating, config.maxRatingLevel);
+    const state = { rating, ...visibility };
+    openedDocs.set(effective.id, state);
+    if (previous && previous.rating !== rating) void refreshFileList();
+    const model = buildViewModel(effective, state);
     await sdk.customEditors.setViewModel(VIEW_ID, effective.id, model).catch(() => {});
   };
 
