@@ -1,0 +1,9 @@
+{
+  "name": "community.novelaiv5.prompt",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@mokidown/sdk": "file:../mokidown/plugins/sdk"
+  }
+}
