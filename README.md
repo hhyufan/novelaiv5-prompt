@@ -52,13 +52,14 @@ The default rating limit is `R-15`. Change it in **Settings → Service plugins 
 
 ## Development
 
-The plugin is an independent repository checked out inside MokiDown:
+The plugin is an independent repository kept next to MokiDown:
 
 ```text
-C:\Code\React\mokidown\
-  plugins\
+C:\Code\React\
+  mokidown\
+    plugins\sdk\
+  mokidown-plugin\
     novelaiv5-prompt\   ← this repository
-    sdk\
 ```
 
 Install dependencies from the plugin directory:
@@ -71,7 +72,7 @@ Build the plugin package from the MokiDown root:
 
 ```sh
 cd C:\Code\React\mokidown
-npm run plugin:pack -- plugins/novelaiv5-prompt releases/novelaiv5-prompt
+npm run plugin:pack -- ../mokidown-plugin/novelaiv5-prompt releases/novelaiv5-prompt
 ```
 
 For the live plugin development server, see `plugins/SDK.md` in the MokiDown repository.
