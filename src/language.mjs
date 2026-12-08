@@ -35,6 +35,9 @@ export const naiv5LanguageDefinition = {
     tokenizer: {
       root: [
         [/^\x40note\s*[:：].*$/, 'naiv5.note'],
+        [/^\x40visibility\s*[:：]/i, { token: 'naiv5.directive', next: '@visibilityValue' }],
+        [/^\x40search\s*[:：]/i, { token: 'naiv5.directive', next: '@searchValue' }],
+        [/^\x40tags\s*[:：]/i, { token: 'naiv5.directive', next: '@tagsValue' }],
         [/^\x40[a-zA-Z0-9_-]+\s*[:：]/, { token: 'naiv5.directive', next: '@directiveValue' }],
         [/^#{1,6}\s+.*$/, 'naiv5.section'],
         [/^\s*#.*$/, 'comment'],
@@ -53,6 +56,23 @@ export const naiv5LanguageDefinition = {
         [/\b(?:R-18G|R-18|R-15|R-12|G)\b(?:\*{1,2}(?!\*))?/i, 'naiv5.rating'],
         [/[^,\s]+/, 'naiv5.directiveVal'],
         [/,/, 'delimiter'],
+        [/$/, '', '@pop'],
+      ],
+      visibilityValue: [
+        [/\b(?:search-only|hidden|always)\b/i, 'naiv5.directiveKeyword'],
+        [/[^,\s，]+/, 'naiv5.directiveVal'],
+        [/[,，]/, 'delimiter'],
+        [/$/, '', '@pop'],
+      ],
+      searchValue: [
+        [/\b(?:tags|filename|title|prompt|prompts|content|body|note|notes|none|all)\b/i, 'naiv5.directiveKeyword'],
+        [/[^,\s，]+/, 'naiv5.directiveVal'],
+        [/[,，]/, 'delimiter'],
+        [/$/, '', '@pop'],
+      ],
+      tagsValue: [
+        [/[,，]/, 'delimiter'],
+        [/[^,，\s]+/, 'naiv5.tag'],
         [/$/, '', '@pop'],
       ],
       settingLine: [
@@ -137,7 +157,9 @@ export const naiv5LanguageDefinition = {
     { token: 'naiv5.negFlag', lightForeground: 'DC2626', darkForeground: 'F87171', fontStyle: 'bold' },
     { token: 'naiv5.note', lightForeground: '0369A1', darkForeground: '38BDF8', fontStyle: 'italic' },
     { token: 'naiv5.directive', lightForeground: '7C3AED', darkForeground: 'C084FC', fontStyle: 'bold' },
+    { token: 'naiv5.directiveKeyword', lightForeground: '0F766E', darkForeground: '2DD4BF', fontStyle: 'bold' },
     { token: 'naiv5.directiveVal', lightForeground: '4338CA', darkForeground: 'A5B4FC' },
+    { token: 'naiv5.tag', lightForeground: '0284C7', darkForeground: '38BDF8' },
     { token: 'naiv5.section', lightForeground: '1D4ED8', darkForeground: '60A5FA', fontStyle: 'bold' },
     { token: 'naiv5.settingKey', lightForeground: '0F766E', darkForeground: '2DD4BF' },
     { token: 'naiv5.settingVal', lightForeground: 'B45309', darkForeground: 'FBBF24', fontStyle: 'bold' },

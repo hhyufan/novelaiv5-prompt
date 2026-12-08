@@ -41,6 +41,20 @@ Images carry their own rating in the alt text:
 ![caption | rating:R-18](assets/example.jpg)
 ```
 
+## Visibility, search & tag directives
+
+```text
+@visibility: search-only   # search-only | hidden | always (default)
+@search: tags, title       # any combination of tags, filename, title, prompt, note, or none / all (default)
+@tags: 猫咪, 足控, 伏床
+```
+
+- `@visibility: always` (default): shown in explorer/library browsing and search (subject to `@rating`).
+- `@visibility: search-only`: hidden from normal browsing; only surfaced when searching.
+- `@visibility: hidden`: hidden from both normal browsing and search.
+- `@search`: restricts which fields match during search (`tags`, `filename`, `title`, `prompt`, `note`), `none` to exclude from search, or `all` (default).
+- `@tags`: comma-separated tags displayed in preview and searchable via `@search`.
+
 ## Install
 
 1. Build or obtain a `.mokiplugin.json` package.
