@@ -10,6 +10,7 @@ import {
   buildDeleteImageEdit,
   buildUpdateImageEdit,
   buildUpdateNoteEdit,
+  evaluateFilePresentation,
   mergePromptSections,
   parseNaiv5Document,
   ratingBadge,
@@ -58,6 +59,20 @@ function buildViewModel(doc, { rating, hidden, imageRatingLimit }) {
   const parsed = parseNaiv5Document(content);
 
   if (parsed.title && parsed.title !== title) blocks.push({ type: 'heading', level: 2, text: parsed.title });
+  if (parsed.tags?.length) {
+    blocks.push({ type: 'tagList', items: parsed.tags.map((label) => ({ label })) });
+  }
+  const metaBadges = [];
+  if (parsed.visibility && parsed.visibility !== 'always') {
+    metaBadges.push(`可见性: ${parsed.visibility === 'search-only' ? '仅搜索可见' : '隐藏'}`);
+  }
+  if (parsed.search && parsed.search.mode !== 'all') {
+    const searchLabel = parsed.search.mode === 'none' ? '禁止搜索' : parsed.search.fields.join(', ');
+    metaBadges.push(`检索范围: ${searchLabel}`);
+  }
+  if (metaBadges.length) {
+    blocks.push({ type: 'inlineCodes', items: metaBadges });
+  }
   const usedLegendKinds = new Set();
 
   if (!content.trim()) {
@@ -137,11 +152,7 @@ definePlugin(async (sdk) => {
   sdk.onDispose(await sdk.languages.register(naiv5LanguageDefinition));
   if (sdk.filePresentation) {
     sdk.onDispose(await sdk.filePresentation.register({ id: FILE_PRESENTATION_ID, extensions: ['naiv5'] }, (files) =>
-      files.map(({ header }) => {
-        const rating = readFileRating(header);
-        const { hidden } = resolveFileRatingVisibility(rating, config.maxRatingLevel);
-        return { hidden, badge: ratingBadge(rating) };
-      })));
+      files.map((entry) => evaluateFilePresentation(entry, config.maxRatingLevel))));
   }
   const refreshFileList = () => sdk.filePresentation?.refresh(FILE_PRESENTATION_ID).catch(() => {});
 

@@ -20,21 +20,142 @@ export function ratingBadge(rating) {
   };
 }
 
+export const VISIBILITY_LEVELS = ['always', 'search-only', 'hidden'];
+export const SEARCH_FIELDS = ['tags', 'filename', 'title', 'prompt', 'note'];
+
+const SEARCH_FIELD_ALIASES = {
+  tags: 'tags',
+  tag: 'tags',
+  filename: 'filename',
+  file: 'filename',
+  name: 'filename',
+  title: 'title',
+  prompt: 'prompt',
+  prompts: 'prompt',
+  content: 'prompt',
+  body: 'prompt',
+  note: 'note',
+  notes: 'note',
+};
+
 const ratingDirective = /^@rating\s*[:：]\s*(.*)$/i;
+const visibilityDirective = /^@visibility\s*[:：]\s*(.*)$/i;
+const searchDirective = /^@search\s*[:：]\s*(.*)$/i;
+const tagsDirective = /^@tags\s*[:：]\s*(.*)$/i;
+const titleDirective = /^@title\s*[:：]\s*(.*)$/i;
+const noteDirective = /^@note\s*[:：]\s*(.*)$/i;
+const quoteNoteDirective = /^>\s*(?:说明|note)\s*[:：]\s*(.*)$/i;
 const drawStart = /^(?:novelaiv5(?:[ \t]+draw\b)?|draw\b)(?=\s|$)[ \t]*/i;
 const promptField = /^(?:[-*]\s+)?(?:\*\*)?(Character(?:\s+(\d+))?|Description|角色(?:\s*(\d+))?|描述)(?:\*\*)?\s*[:：]\s*(?:\*\*)?(.*)$/i;
 
-export function readFileRating(text = '') {
-  for (const line of text.slice(0, 4096).replace(/^\uFEFF/, '').split(/\r?\n/)) {
-    const match = ratingDirective.exec(line.trim());
-    if (match) {
-      const [, rawRating, stars] = /^(.*?)(\**)$/.exec(match[1]);
-      const rating = normalizeRating(rawRating, '');
-      return rating ? rating + (stars.length <= 2 ? stars : '') : 'G';
+export function normalizeVisibility(value, fallback = 'always') {
+  const raw = String(value || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!raw) return fallback;
+  if (raw === 'always' || raw === 'default') return 'always';
+  if (raw === 'search-only' || raw === 'search_only' || raw === 'searchonly') return 'search-only';
+  if (raw === 'hidden' || raw === 'hide') return 'hidden';
+  return fallback;
+}
+
+export function parseSearchPolicy(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return { mode: 'all', fields: [...SEARCH_FIELDS] };
+  const tokens = raw.split(/[,，\s]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (!tokens.length) return { mode: 'all', fields: [...SEARCH_FIELDS] };
+  if (tokens.includes('none')) return { mode: 'none', fields: [] };
+  if (tokens.includes('all') || tokens.includes('*')) return { mode: 'all', fields: [...SEARCH_FIELDS] };
+  const fields = [];
+  const seen = new Set();
+  for (const token of tokens) {
+    const mapped = SEARCH_FIELD_ALIASES[token];
+    if (mapped && !seen.has(mapped)) {
+      seen.add(mapped);
+      fields.push(mapped);
     }
-    if (drawStart.test(line.trim()) || /^!\[|^>>/.test(line.trim())) break;
   }
-  return 'G';
+  if (!fields.length) return { mode: 'all', fields: [...SEARCH_FIELDS] };
+  return { mode: 'custom', fields };
+}
+
+export function parseTagsList(value, existing = []) {
+  const out = [...existing];
+  const seen = new Set(out.map((item) => item.toLowerCase()));
+  for (const part of String(value || '').split(/[,，]+/)) {
+    const tag = part.trim();
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(tag);
+    }
+  }
+  return out;
+}
+
+export function readFileHeaderMeta(text = '') {
+  let rating = 'G';
+  let visibility = 'always';
+  let search = { mode: 'all', fields: [...SEARCH_FIELDS] };
+  let tags = [];
+  let title = '';
+  let note = '';
+
+  for (const rawLine of String(text || '').slice(0, 4096).replace(/^﻿/, '').split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+
+    const ratingMatch = ratingDirective.exec(trimmed);
+    if (ratingMatch) {
+      const [, rawRating, stars] = /^(.*?)(\**)$/.exec(ratingMatch[1]);
+      const normalized = normalizeRating(rawRating, '');
+      rating = normalized ? normalized + (stars.length <= 2 ? stars : '') : 'G';
+      continue;
+    }
+
+    const visMatch = visibilityDirective.exec(trimmed);
+    if (visMatch) {
+      visibility = normalizeVisibility(visMatch[1], 'always');
+      continue;
+    }
+
+    const searchMatch = searchDirective.exec(trimmed);
+    if (searchMatch) {
+      search = parseSearchPolicy(searchMatch[1]);
+      continue;
+    }
+
+    const tagsMatch = tagsDirective.exec(trimmed);
+    if (tagsMatch) {
+      tags = parseTagsList(tagsMatch[1], tags);
+      continue;
+    }
+
+    const titleMatch = titleDirective.exec(trimmed);
+    if (titleMatch) {
+      title = titleMatch[1].trim();
+      continue;
+    }
+
+    const noteMatch = noteDirective.exec(trimmed);
+    if (noteMatch) {
+      note = noteMatch[1].trim();
+      continue;
+    }
+
+    const quoteMatch = quoteNoteDirective.exec(trimmed);
+    if (quoteMatch && !note) {
+      note = quoteMatch[1].trim();
+      continue;
+    }
+
+    if (drawStart.test(trimmed) || /^!\[|^>>/.test(trimmed)) break;
+  }
+
+  return { rating, visibility, search, tags, title, note };
+}
+
+export function readFileRating(text = '') {
+  return readFileHeaderMeta(text).rating;
 }
 
 export const RATING_RANK = {
@@ -287,6 +408,9 @@ export function parseNaiv5Document(text = '') {
   const rating = readFileRating(source);
 
   let title = '';
+  let visibility = 'always';
+  let search = { mode: 'all', fields: [...SEARCH_FIELDS] };
+  let tags = [];
   let note = '';
   let noteLine = null;
   const images = [];
@@ -353,14 +477,32 @@ export function parseNaiv5Document(text = '') {
       continue;
     }
 
-    // 3. Metadata directives (@title, @rating, @mode, @tags)
-    const titleMatch = /^@title\s*[:：]\s*(.*)$/i.exec(trimmed);
+    // 3. Metadata directives (@title, @rating, @mode, @tags, @visibility, @search)
+    const titleMatch = titleDirective.exec(trimmed);
     if (titleMatch) {
       flushDraw();
       title = titleMatch[1].trim();
       continue;
     }
-    if (/^@(?:rating|mode|tags)\s*[:：]/i.test(trimmed)) continue;
+    const visMatch = visibilityDirective.exec(trimmed);
+    if (visMatch) {
+      flushDraw();
+      visibility = normalizeVisibility(visMatch[1], 'always');
+      continue;
+    }
+    const searchMatch = searchDirective.exec(trimmed);
+    if (searchMatch) {
+      flushDraw();
+      search = parseSearchPolicy(searchMatch[1]);
+      continue;
+    }
+    const tagsMatch = tagsDirective.exec(trimmed);
+    if (tagsMatch) {
+      flushDraw();
+      tags = parseTagsList(tagsMatch[1], tags);
+      continue;
+    }
+    if (/^@(?:rating|mode)\s*[:：]/i.test(trimmed)) continue;
 
     // 4. Bot command line (`novelaiv5 draw ...` or `novelaiv5 ...`)
     if (drawStart.test(trimmed)) {
@@ -465,7 +607,107 @@ export function parseNaiv5Document(text = '') {
     prompts.push(parseDrawBlock(plainLines));
   }
 
-  return { title, rating, note, noteLine, prompts, images };
+  return { title, rating, visibility, search, tags, note, noteLine, prompts, images };
+}
+
+function matchesNeedle(haystack, needle, caseSensitive = false) {
+  if (!haystack || !needle) return false;
+  return caseSensitive
+    ? haystack.includes(needle)
+    : haystack.toLowerCase().includes(needle.toLowerCase());
+}
+
+function classifyMatchedLine(rawLine) {
+  const trimmed = String(rawLine || '').trim();
+  if (!trimmed) return { kind: 'other', value: '' };
+  const tagsMatch = tagsDirective.exec(trimmed);
+  if (tagsMatch) return { kind: 'tags', value: tagsMatch[1] };
+  const titleMatch = titleDirective.exec(trimmed);
+  if (titleMatch) return { kind: 'title', value: titleMatch[1] };
+  const noteMatch = noteDirective.exec(trimmed);
+  if (noteMatch) return { kind: 'note', value: noteMatch[1] };
+  const quoteMatch = quoteNoteDirective.exec(trimmed);
+  if (quoteMatch) return { kind: 'note', value: quoteMatch[1] };
+  if (/^@(?:rating|visibility|search|mode)\s*[:：]/i.test(trimmed)) {
+    return { kind: 'meta', value: trimmed };
+  }
+  return { kind: 'prompt', value: trimmed };
+}
+
+export function evaluateFilePresentation(entry, maxRatingLevel = 'R-15') {
+  const header = entry?.header || '';
+  const meta = readFileHeaderMeta(header);
+  const { hidden: ratingHidden } = resolveFileRatingVisibility(meta.rating, maxRatingLevel);
+  if (ratingHidden || meta.visibility === 'hidden') {
+    return { hidden: true };
+  }
+
+  const badge = ratingBadge(meta.rating);
+  const searchCtx = entry?.search;
+  const query = String(searchCtx?.query || '').trim();
+  if (!query) {
+    if (meta.visibility === 'search-only') return { hidden: true };
+    return { hidden: false, badge };
+  }
+
+  if (meta.search.mode === 'none') {
+    return { hidden: true };
+  }
+
+  const caseSensitive = Boolean(searchCtx?.caseSensitive);
+  if (searchCtx?.mode === 'content') {
+    if (meta.search.mode === 'all') {
+      return { hidden: false, badge };
+    }
+    const allowed = new Set(meta.search.fields);
+    const headerLines = String(header).replace(/^﻿/, '').split(/\r?\n/);
+    const lineNumber = searchCtx?.lineNumber;
+    const rawLine = Number.isInteger(lineNumber) && lineNumber >= 1 && lineNumber <= headerLines.length
+      ? headerLines[lineNumber - 1]
+      : searchCtx?.matchedLine || '';
+    const classified = classifyMatchedLine(rawLine);
+    const ok =
+      classified.kind === 'tags' ? allowed.has('tags') && matchesNeedle(classified.value, query, caseSensitive)
+      : classified.kind === 'title' ? allowed.has('title') && matchesNeedle(classified.value, query, caseSensitive)
+      : classified.kind === 'note' ? allowed.has('note') && matchesNeedle(classified.value, query, caseSensitive)
+      : classified.kind === 'prompt' ? allowed.has('prompt')
+      : false;
+    return ok ? { hidden: false, badge } : { hidden: true };
+  }
+
+  // File / Explorer search mode
+  const filenameMatch = searchCtx?.matchedByName !== undefined
+    ? Boolean(searchCtx.matchedByName)
+    : matchesNeedle(entry?.name || '', query, caseSensitive);
+  const tagsMatch = meta.tags.some((tag) => matchesNeedle(tag, query, caseSensitive));
+  const titleMatch = matchesNeedle(meta.title, query, caseSensitive);
+  const noteMatch = matchesNeedle(meta.note, query, caseSensitive);
+  let promptMatch = false;
+  if (meta.search.mode === 'all' || meta.search.fields.includes('prompt')) {
+    const parsed = parseNaiv5Document(header);
+    promptMatch = parsed.prompts.some((p) => {
+      const { positive, negative } = mergePromptSections(p);
+      return (
+        matchesNeedle(positive, query, caseSensitive) ||
+        matchesNeedle(negative, query, caseSensitive) ||
+        matchesNeedle(p.description, query, caseSensitive)
+      );
+    });
+  }
+
+  if (meta.search.mode === 'all') {
+    const ok = filenameMatch || tagsMatch || titleMatch || noteMatch || promptMatch;
+    return ok ? { hidden: false, badge } : { hidden: true };
+  }
+
+  const allowed = new Set(meta.search.fields);
+  const ok =
+    (allowed.has('filename') && filenameMatch) ||
+    (allowed.has('tags') && tagsMatch) ||
+    (allowed.has('title') && titleMatch) ||
+    (allowed.has('note') && noteMatch) ||
+    (allowed.has('prompt') && promptMatch);
+  return ok ? { hidden: false, badge } : { hidden: true };
 }
 
 export const DYE_LEGEND_MAP = {
