@@ -1,16 +1,17 @@
 {
   "name": "community.novelaiv5.prompt",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "type": "module",
   "scripts": {
+    "check:ui": "mokidown-plugin check",
     "dev": "mokidown-plugin dev",
-    "check": "tsc --noEmit",
+    "check": "npm run check:ui && tsc --noEmit",
     "build": "mokidown-plugin build",
     "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
-    "@mokidown/sdk": "https://github.com/hhyufan/create-mokidown-plugin/releases/download/v2.1.0/mokidown-sdk-2.1.0.tgz",
+    "@mokidown/sdk": "https://github.com/hhyufan/create-mokidown-plugin/releases/download/v2.2.0/mokidown-sdk-2.2.0.tgz",
     "typescript": "5.9.3"
   }
 }
