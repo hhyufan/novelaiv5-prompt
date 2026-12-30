@@ -383,8 +383,7 @@ function parseDrawBlock(lines) {
   const prompt = parseBotCommandLine(base.join('\n'));
   prompt.negative = joinPromptParts(prompt.negative, negative.join('\n'));
   prompt.characters = characters.map(({ index, lines }) => ({ index, ...parseCharacterText(lines) }));
-  prompt.description = description.join('\n').trim();
-  return prompt;
+  return { ...prompt, description: description.join('\n').trim() };
 }
 
 function parseCharacterText(lines) {

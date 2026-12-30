@@ -1,6 +1,6 @@
 # MokiDown Plugin: NovelAI V5 Prompt Workshop
 
-MokiDown service plugin for `.naiv5` files.
+MokiDown SDK 2.0 plugin for `.naiv5` files. Run `npm test` and `npm run build` from this folder. The entry composes a `service`, file hooks and a native `view` with an action map. Document changes use `editor.editDocument` with the current checksum.
 
 This repository contains the plugin source only. It does not ship generated plugin packages or explicit sample media.
 
@@ -66,37 +66,27 @@ The default rating limit is `R-15`. Change it in **Settings → Service plugins 
 
 ## Development
 
-The plugin is an independent repository kept next to MokiDown:
-
-```text
-C:\Code\React\
-  mokidown\
-    plugins\sdk\
-  mokidown-plugin\
-    novelaiv5-prompt\   ← this repository
-```
-
-Install dependencies from the plugin directory:
+Use Node.js 22.13 or later from this directory. The lockfile pins the public SDK and build tools.
 
 ```sh
-npm install
+npm ci
+npm run check
+npm test
+npm run build
+npm run dev
 ```
 
-Build the plugin package from the MokiDown root:
-
-```sh
-cd C:\Code\React\mokidown
-npm run plugin:pack -- ../mokidown-plugin/novelaiv5-prompt releases/novelaiv5-prompt
-```
-
-For the live plugin development server, see `plugins/SDK.md` in the MokiDown repository.
+[Plugin guide and playground](https://www.miaogu.xyz/docs/plugins/)
 
 ## Repository layout
 
 ```text
 manifest.json          plugin manifest
 package.json           local development metadata
-src/index.mjs          plugin entry point
+src/index.ts           plugin composition
+src/presentation.ts    file presentation, language, icons and configuration
+src/preview.ts         native editor and document actions
+src/view.ts           host-rendered UI model
 src/parser.mjs         .naiv5 parsing, rating and image-gallery helpers
 src/language.mjs       Monarch language definition
 src/icon.mjs           file icon
@@ -108,8 +98,7 @@ docs/rules/            NovelAI V5 prompt-writing rules used by this project
 The manifest requests:
 
 ```text
-editor.read, editor.write, commands,
-ui.statusBar, ui.fileIcons, ui.filePresentation,
+editor.read, editor.write, ui.fileIcons, ui.filePresentation,
 ui.notifications, languages, ui.customEditors,
 clipboard.write
 ```

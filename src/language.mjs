@@ -1,5 +1,6 @@
 export const NAIV5_LANGUAGE_ID = 'naiv5';
 
+/** @type {import('@mokidown/sdk').PluginLanguageDefinition} */
 export const naiv5LanguageDefinition = {
   id: NAIV5_LANGUAGE_ID,
   extensions: ['naiv5'],
