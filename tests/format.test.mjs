@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { naiv5LanguageDefinition } from '../src/language.mjs';
 import {
+  buildImageGalleryItems,
+  tokenizePromptText,
   evaluateFilePresentation,
   normalizeVisibility,
   parseNaiv5Document,
@@ -83,4 +85,17 @@ test('makes the three directive states part of the plugin Monarch grammar', () =
     assert.equal(first?.[1]?.next, `@${state}`);
     assert.ok(tokenizer[state].some(([expression]) => expression.test(expected)));
   }
+});
+
+test('分词和蒙版只描述业务含义，配色交给宿主', () => {
+  const source = 'artist:ink, 2::cloud::, 2::light::';
+  const { text, tokens, legend } = tokenizePromptText(source);
+  assert.equal(text, source);
+  assert.equal(tokens[0].dye, 'violet');
+  assert.deepEqual(legend.map(item => item.color), ['amber', 'violet']);
+  assert.ok(naiv5LanguageDefinition.tokenRules.every(rule => rule.role && !rule.lightForeground && !rule.darkForeground));
+  const [masked] = buildImageGalleryItems([{ id: '1', src: 'cover.png', rating: 'R-15' }], 'G');
+  assert.equal(masked.src, '');
+  assert.equal(masked.redactedLabel, '已过滤');
+  assert.equal(masked.redactedColorSource, 'cover.png');
 });

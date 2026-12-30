@@ -1,5 +1,6 @@
+import { ui } from '@mokidown/sdk';
 export const RATING_LEVELS = ['G', 'R-12', 'R-15', 'R-18', 'R-18G'];
-const RATING_COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#be123c'];
+const RATING_COLORS = [ui.palette.green, ui.palette.blue, ui.palette.amber, ui.palette.red, ui.palette.rose];
 
 export const RATING_OPTIONS = [
   { label: 'G · 全年龄', value: 'G' },
@@ -192,15 +193,14 @@ export function resolveFileRatingVisibility(rating, maxRatingLevel = 'R-15') {
   };
 }
 
+/** 对超过显示上限的图片只提供蒙版取色源，保留回写分级所需的行号。 */
 export function buildImageGalleryItems(images, maxRatingLevel) {
   return images.map((image, index) => {
     const visible = isRatingAllowed(image.rating, maxRatingLevel);
     return {
       id: image.id,
-      src: visible ? image.src : '',
+      ...(visible ? { src: image.src } : ui.mask('已过滤', image.src)),
       caption: visible ? image.caption || `Image ${index + 1}` : '',
-      redactedLabel: visible ? undefined : '已过滤',
-      redactedColorSource: visible ? undefined : image.src,
       rating: image.rating,
       ratingOptions: RATING_OPTIONS,
       meta: { lineIndex: image.lineIndex },
@@ -710,19 +710,19 @@ export function evaluateFilePresentation(entry, maxRatingLevel = 'R-15') {
 }
 
 export const DYE_LEGEND_MAP = {
-  pos: { color: '#f59e0b', label: '权重强化' },
-  neg: { color: '#ef4444', label: '负权重' },
-  weak: { color: '#3b82f6', label: '弱化' },
-  artist: { color: '#8b5cf6', label: '画师' },
-  inter: { color: '#10b981', label: '互动' },
-  text: { color: '#ec4899', label: '文字' },
+  pos: { color: ui.palette.amber, label: '权重强化' },
+  neg: { color: ui.palette.red, label: '负权重' },
+  weak: { color: ui.palette.blue, label: '弱化' },
+  artist: { color: ui.palette.violet, label: '画师' },
+  inter: { color: ui.palette.emerald, label: '互动' },
+  text: { color: ui.palette.pink, label: '文字' },
 };
 
+/** 按提示词语法分段并保留间隔，薄涂和图例由 SDK 根据命中的类别生成。 */
 export function tokenizePromptText(text = '') {
   const str = String(text || '');
   const pattern = /(-\d+(?:\.\d+)?::[^:\n]+::|\d+(?:\.\d+)?::[^:\n]+::|\([^():\n]+:\s*[0-9.]+\)|\bartist:[a-zA-Z0-9_.-]+|\b(?:source|target|mutual)#[a-zA-Z0-9_.-]+|\{[^}\n]+\}|\[[^\]\n]+\]|^Text:.*$)/gm;
   const tokens = [];
-  const usedKinds = new Set();
   let last = 0;
   for (const m of str.matchAll(pattern)) {
     if (m.index > last) tokens.push({ text: str.slice(last, m.index) });
@@ -734,13 +734,11 @@ export function tokenizePromptText(text = '') {
     else if (/^(?:source|target|mutual)#/.test(tok)) kind = 'inter';
     else if (tok.startsWith('[')) kind = 'weak';
     else if (tok.startsWith('Text:')) kind = 'text';
-    const dye = kind ? DYE_LEGEND_MAP[kind]?.color : undefined;
-    if (kind && dye) usedKinds.add(kind);
-    tokens.push(dye ? { text: tok, dye } : { text: tok });
+    tokens.push({ text: tok, kind });
     last = m.index + tok.length;
   }
   if (last < str.length) tokens.push({ text: str.slice(last) });
-  return { tokens, usedKinds };
+  return ui.dye(tokens, DYE_LEGEND_MAP);
 }
 
 export function buildDrawCommand(prompt, config = {}) {

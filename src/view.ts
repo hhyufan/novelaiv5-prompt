@@ -1,4 +1,5 @@
-import type { PluginDocument, PluginUiBlock, PluginUiViewModel } from '@mokidown/sdk';
+import { ui } from '@mokidown/sdk';
+import type { PluginDyeLegendItem, PluginDocument, PluginUiBlock, PluginUiViewModel } from '@mokidown/sdk';
 import blockedLight from './assets/blocked-light.webp';
 import blockedDark from './assets/blocked-dark.webp';
 import {
@@ -34,6 +35,7 @@ interface Visibility {
   imageRatingLimit: string;
 }
 
+/** 按当前文档的可见级别组装宿主界面块，合并多段提示词共同使用的图例。 */
 export function buildViewModel(
   doc: PluginDocument,
   { rating, hidden, imageRatingLimit }: Visibility,
@@ -44,12 +46,9 @@ export function buildViewModel(
     { type: 'heading', level: 1, text: title, align: 'center', badge: ratingBadge(rating) },
   ];
   if (hidden) {
-    blocks.push({
-      type: 'empty',
-      title: '文档内容已屏蔽',
-      description: '该文件的分级超过当前显示上限。',
-      art: BLOCKED_ART,
-    });
+    blocks.push(ui.empty('该文件的分级超过当前显示上限。', {
+      title: '文档内容已屏蔽', art: BLOCKED_ART,
+    }));
     return { blocks };
   }
   const parsed = parseNaiv5Document(content);
@@ -71,13 +70,10 @@ export function buildViewModel(
   if (metaBadges.length) {
     blocks.push({ type: 'inlineCodes', items: metaBadges });
   }
-  const usedLegendKinds = new Set();
+  const usedLegend = new Set<PluginDyeLegendItem>();
 
   if (!content.trim()) {
-    blocks.push({
-      type: 'empty',
-      description: '直接粘贴提示词文本与图片到编辑区即可预览',
-    });
+    blocks.push(ui.empty('直接粘贴提示词文本与图片到编辑区即可预览'));
     return { blocks, legend: [] };
   }
 
@@ -97,8 +93,8 @@ export function buildViewModel(
       ['负向提示词', negative],
     ]) {
       if (!text) continue;
-      const { tokens, usedKinds } = tokenizePromptText(text);
-      usedKinds.forEach((kind) => usedLegendKinds.add(kind));
+      const { tokens, legend } = tokenizePromptText(text);
+      legend.forEach((mark) => usedLegend.add(mark));
       children.push({ type: 'codeBlock', title, text, tokens, copyable: true });
     }
     if ('description' in prompt && prompt.description) {
@@ -134,9 +130,7 @@ export function buildViewModel(
     });
   }
 
-  const legend = Object.entries(DYE_LEGEND_MAP)
-    .filter(([kind]) => usedLegendKinds.has(kind))
-    .map(([, entry]) => entry);
+  const legend = Object.values(DYE_LEGEND_MAP).filter((mark) => usedLegend.has(mark));
 
   return { blocks, legend };
 }

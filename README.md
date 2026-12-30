@@ -1,10 +1,14 @@
 # MokiDown Plugin: NovelAI V5 Prompt Workshop
 
-MokiDown SDK 2.0 plugin for `.naiv5` files. Run `npm test` and `npm run build` from this folder. The entry composes a `service`, file hooks and a native `view` with an action map. Document changes use `editor.editDocument` with the current checksum.
+MokiDown SDK 2.1 plugin for `.naiv5` files. Run `npm test` and `npm run build` from this folder. The entry composes a `service`, file hooks and a native `view` with an action map. Document changes use `editor.editDocument` with the current checksum.
 
 This repository contains the plugin source only. It does not ship generated plugin packages or explicit sample media.
 
 > 18+ / content warning: the plugin can display prompt files whose metadata is rated `R-18` or `R-18G`. Users are responsible for the content they open and for configuring the visibility limit.
+
+## 宿主绘制
+
+使用支持 SDK 2.1 的 MokiDown。插件负责解析 `.naiv5` 语法与筛选规则，`ui.highlight` 选取宿主高亮角色，`ui.dye` 生成薄涂片段和图例，`ui.mask` 与 `ui.empty` 生成图片遮罩和空状态。自定义插图由插件提供。查看[扩展名与预览](https://www.miaogu.xyz/docs/plugins/file-view.html)和[薄涂示例](https://www.miaogu.xyz/docs/plugins/component-block-legend.html)。
 
 ## Features
 
