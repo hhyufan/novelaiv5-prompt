@@ -48,10 +48,12 @@ Images carry their own rating in the alt text:
 ## Visibility, search & tag directives
 
 ```text
-@visibility: search-only   # search-only | hidden | always (default)
-@search: tags, title       # any combination of tags, filename, title, prompt, note, or none / all (default)
-@tags: 猫咪, 足控, 伏床
+@visibility: search-only
+@search: tags
+@tags: 温室, 夜景
 ```
+
+Place these lines within the first 4096 bytes, before the first prompt or image. Save the file and search for `温室` in the file list. The row appears while the query matches and disappears when you close search. With `@search: tags`, an empty `@tags:` has no searchable values. A filename or title alone will not match. The current rating filter still applies.
 
 - `@visibility: always` (default): shown in explorer/library browsing and search (subject to `@rating`).
 - `@visibility: search-only`: hidden from normal browsing; only surfaced when searching.

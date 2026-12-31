@@ -40,6 +40,20 @@ test('parses and normalizes visibility, search policies and multiple tag headers
   assert.equal(document.prompts[0].positive, 'garden, rain');
 });
 
+test('search-only documents with a tags-only policy require a non-empty matching tag', () => {
+  const header = '@visibility: search-only\n@search: tags\n@tags: ';
+  const entry = { name: 'greenhouse.naiv5', header };
+  const search = { query: 'greenhouse', mode: 'files', caseSensitive: false, matchedByName: true };
+  assert.equal(evaluateFilePresentation({ ...entry, search }).hidden, true);
+  const tagged = { ...entry, header: header + '温室, Orchard\n@title: greenhouse' };
+  assert.equal(evaluateFilePresentation(tagged).hidden, true);
+  assert.equal(evaluateFilePresentation({ ...tagged, search }).hidden, true);
+  for (const query of ['温室', 'orchard']) {
+    const result = evaluateFilePresentation({ ...tagged, search: { ...search, query, matchedByName: false } });
+    assert.equal(result.hidden, false);
+  }
+});
+
 test('applies document-specific browse, file search and content search rules', () => {
   const header = [
     '@title: 雨夜温室',
