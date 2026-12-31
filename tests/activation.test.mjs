@@ -86,3 +86,22 @@ test('JSX 预览使用编辑快照，分级变化后重新绘制图库与正文'
   );
   assert.equal(hidden.viewModel.blocks[1].title, '文档内容已屏蔽');
 });
+
+test('编辑操作只刷新写入成功的文档，忽略缺少行号的图片操作', async () => {
+  const { actions } = await import('../src/features/actions.js');
+  const refreshes = [];
+  const scope = {
+    signal: new AbortController().signal,
+    /** 记录触发刷新的目标，确保不会广播到其他预览。 */
+    get: () => ({refresh: (id) => refreshes.push(id)}),
+    api: {
+      editor: {
+        /** 用最新文档快照执行编辑回调，模拟没有有效编辑时宿主不写入。 */
+        editDocument: async (id, build) => build({id, name: 'test.naiv5', content: '@note: before\n'}),
+      },
+    },
+  };
+  await actions.deleteImage(scope, {documentId:'ignored', meta:{}});
+  await actions.updateNote(scope, {documentId:'changed', value:'after'});
+  assert.deepEqual(refreshes, ['changed']);
+});

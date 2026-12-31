@@ -1,6 +1,6 @@
 # MokiDown Plugin: NovelAI V5 Prompt Workshop
 
-MokiDown SDK 2.5 plugin for `.naiv5` files. Run `npm test` and `npm run build` from this folder. The JavaScript entry uses SDK composition (`-l js --no-di`). Each activation creates fresh state with `service()`. The file list, configuration handlers and native view share a single presentation policy. Document changes use `editor.editDocument` with the current checksum.
+MokiDown SDK 2.5 plugin for `.naiv5` files. Run `npm test` and `npm run build` from this folder. The JavaScript entry uses SDK composition (`-l js`). Each activation creates fresh state with `service()`. The file list, configuration handlers and native view share a single presentation policy. Document changes use `editor.editDocument` with the current checksum.
 
 This repository contains the plugin source only. It does not ship generated plugin packages or explicit sample media.
 
@@ -90,7 +90,8 @@ package.json           local development metadata
 src/index.js           plugin composition and activation order
 src/services/          shared rating policy and view refresh
 src/features/          file list, language, icon and event registrations
-src/features/preview.jsx  view registration and document edits
+src/features/preview.jsx  view registration and preview snapshots
+src/features/actions.js   validate actions, submit edits and refresh the edited view
 src/views/PromptView.jsx  JSX components for metadata, prompts, gallery and notes
 src/domain/parser.mjs  format parsing, rating rules and image edits
 src/assets/            light and dark illustrations for blocked previews
