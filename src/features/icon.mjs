@@ -1,4 +1,4 @@
-import manifest from '../manifest.json' with { type: 'json' };
+import manifest from '../../manifest.json' with { type: 'json' };
 
 // Reuse the pen-nib silhouette from the plugin's brand icon on the document.
 const [, penNibPath] = /<path\s[^>]*\sd="([^"]+)"/.exec(manifest.iconSvg);

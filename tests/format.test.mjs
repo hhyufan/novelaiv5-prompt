@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { naiv5LanguageDefinition } from '../src/language.mjs';
+import { naiv5LanguageDefinition } from '../src/features/language.mjs';
 import {
   buildImageGalleryItems,
   tokenizePromptText,
@@ -9,7 +9,7 @@ import {
   parseNaiv5Document,
   parseSearchPolicy,
   parseTagsList,
-} from '../src/parser.mjs';
+} from '../src/domain/parser.mjs';
 
 test('parses and normalizes visibility, search policies and multiple tag headers', () => {
   assert.equal(normalizeVisibility(''), 'always');

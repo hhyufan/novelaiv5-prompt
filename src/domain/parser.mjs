@@ -10,6 +10,7 @@ export const RATING_OPTIONS = [
   { label: 'R-18G', value: 'R-18G' },
 ].map((option, index) => ({ ...option, color: RATING_COLORS[index] }));
 
+/** 将文档分级映射到宿主可绘制的徽章。 */
 export function ratingBadge(rating) {
   const level = rating.replace(/\*+$/, '');
   const superscript = rating.slice(level.length);
@@ -49,6 +50,7 @@ const quoteNoteDirective = /^>\s*(?:说明|note)\s*[:：]\s*(.*)$/i;
 const drawStart = /^(?:novelaiv5(?:[ \t]+draw\b)?|draw\b)(?=\s|$)[ \t]*/i;
 const promptField = /^(?:[-*]\s+)?(?:\*\*)?(Character(?:\s+(\d+))?|Description|角色(?:\s*(\d+))?|描述)(?:\*\*)?\s*[:：]\s*(?:\*\*)?(.*)$/i;
 
+/** 规范文件可见性配置，未知取值使用调用方指定的默认值。 */
 export function normalizeVisibility(value, fallback = 'always') {
   const raw = String(value || '').trim().toLowerCase().replace(/\s+/g, '');
   if (!raw) return fallback;
@@ -58,6 +60,7 @@ export function normalizeVisibility(value, fallback = 'always') {
   return fallback;
 }
 
+/** 解析可被搜索的字段集合以及全量和禁用模式。 */
 export function parseSearchPolicy(value) {
   const raw = String(value || '').trim();
   if (!raw) return { mode: 'all', fields: [...SEARCH_FIELDS] };
@@ -78,6 +81,7 @@ export function parseSearchPolicy(value) {
   return { mode: 'custom', fields };
 }
 
+/** 合并标签并按忽略大小写的规则去重，保留原始拼写。 */
 export function parseTagsList(value, existing = []) {
   const out = [...existing];
   const seen = new Set(out.map((item) => item.toLowerCase()));
@@ -93,6 +97,7 @@ export function parseTagsList(value, existing = []) {
   return out;
 }
 
+/** 提取供文件列表展示和筛选使用的头部指令。 */
 export function readFileHeaderMeta(text = '') {
   let rating = 'G';
   let visibility = 'always';
@@ -155,6 +160,7 @@ export function readFileHeaderMeta(text = '') {
   return { rating, visibility, search, tags, title, note };
 }
 
+/** 只读取文件分级供编辑期间快速判断预览可见性。 */
 export function readFileRating(text = '') {
   return readFileHeaderMeta(text).rating;
 }
@@ -167,6 +173,7 @@ export const RATING_RANK = {
   'R-18G': 4,
 };
 
+/** 将分级别名转换为可比较的标准值。 */
 export function normalizeRating(value, fallback = 'G') {
   const raw = String(value || '').trim().toUpperCase().replace(/\s+/g, '');
   if (!raw) return fallback;
@@ -178,12 +185,14 @@ export function normalizeRating(value, fallback = 'G') {
   return fallback;
 }
 
+/** 判断内容分级是否在当前用户设置的上限内。 */
 export function isRatingAllowed(itemRating, maxRatingLevel = 'R-15') {
   const itemRank = RATING_RANK[normalizeRating(itemRating, 'G')] ?? 0;
   const maxRank = RATING_RANK[normalizeRating(maxRatingLevel, 'R-15')] ?? 2;
   return itemRank <= maxRank;
 }
 
+/** 分别决定整份文档与图库的显示限制。 */
 export function resolveFileRatingVisibility(rating, maxRatingLevel = 'R-15') {
   const level = rating.replace(/\*+$/, '');
   const withinLimit = isRatingAllowed(level, maxRatingLevel);
@@ -208,6 +217,7 @@ export function buildImageGalleryItems(images, maxRatingLevel) {
   });
 }
 
+/** 将图片说明和分级编码为可回写的替代文字。 */
 export function formatImageAlt({ caption = '', rating = 'G' }) {
   const cleanCaption = String(caption || '').replace(/[\r\n|[\]]/g, '').trim();
   const cleanRating = normalizeRating(rating, 'G');
@@ -217,6 +227,7 @@ export function formatImageAlt({ caption = '', rating = 'G' }) {
   return parts.join(' | ');
 }
 
+/** 拆分图片说明与分级，必要时以源文件名补足说明。 */
 function parseImageAlt(rawAlt, src = '') {
   const alt = String(rawAlt || '').trim();
   const parts = alt ? alt.split('|').map((s) => s.trim()).filter(Boolean) : [];
@@ -239,6 +250,7 @@ function parseImageAlt(rawAlt, src = '') {
   return { caption, rating };
 }
 
+/** 解析 Markdown 图片行并记录用于原位修改的文本范围。 */
 function parseMarkdownImageLine(rawLine, lineIndex, lineStart, lineEnd) {
   const trimmed = rawLine.trim();
   if (!trimmed.startsWith('![') || !trimmed.endsWith(')')) return null;
@@ -265,6 +277,7 @@ function parseMarkdownImageLine(rawLine, lineIndex, lineStart, lineEnd) {
   };
 }
 
+/** 兼容旧版示例图行，保留原行号用于修改与删除。 */
 function parseLegacyExampleLine(rawLine, lineIndex, lineStart, lineEnd) {
   const trimmed = rawLine.trim();
   if (!trimmed.startsWith('>>')) return null;
@@ -295,6 +308,7 @@ function parseLegacyExampleLine(rawLine, lineIndex, lineStart, lineEnd) {
   };
 }
 
+/** 分离绘图命令前缀、参数和提示词正文。 */
 export function parseBotCommandLine(line, { stripCommand = true } = {}) {
   let rest = String(line || '').trim();
   if (stripCommand) rest = rest.replace(drawStart, '').trim();
@@ -350,6 +364,7 @@ export function parseBotCommandLine(line, { stripCommand = true } = {}) {
   };
 }
 
+/** 按绘图区块的字段边界收集参数和正负提示词。 */
 function parseDrawBlock(lines) {
   const base = [];
   const characters = [];
@@ -386,13 +401,16 @@ function parseDrawBlock(lines) {
   return { ...prompt, description: description.join('\n').trim() };
 }
 
+/** 合并角色字段的多行正文。 */
 function parseCharacterText(lines) {
   const { positive, negative } = parseBotCommandLine(lines.join('\n'), { stripCommand: false });
   return { prompt: positive, ...(negative ? { negative } : {}) };
 }
 
+/** 以空行连接非空的提示词片段。 */
 const joinPromptParts = (...parts) => parts.map((part) => part?.trim()).filter(Boolean).join('\n\n');
 
+/** 组合主提示词与各角色的正向和负向内容。 */
 export function mergePromptSections(prompt) {
   const characters = prompt?.characters || [];
   return {
@@ -401,6 +419,7 @@ export function mergePromptSections(prompt) {
   };
 }
 
+/** 逐行解析文件并保存图片与备注的编辑位置。 */
 export function parseNaiv5Document(text = '') {
   const source = String(text || '');
   const lines = source.split(/\r?\n/);
@@ -425,6 +444,7 @@ export function parseNaiv5Document(text = '') {
   let currentChar = null;
   const plainLines = [];
   let drawLines = null;
+  /** 提交当前绘图片段，防止下一区块继续复用旧数据。 */
   const flushDraw = () => {
     if (!drawLines) return;
     const prompt = parseDrawBlock(drawLines);
@@ -609,6 +629,7 @@ export function parseNaiv5Document(text = '') {
   return { title, rating, visibility, search, tags, note, noteLine, prompts, images };
 }
 
+/** 按搜索选项决定是否区分大小写并匹配查询词。 */
 function matchesNeedle(haystack, needle, caseSensitive = false) {
   if (!haystack || !needle) return false;
   return caseSensitive
@@ -616,6 +637,7 @@ function matchesNeedle(haystack, needle, caseSensitive = false) {
     : haystack.toLowerCase().includes(needle.toLowerCase());
 }
 
+/** 根据命中的行识别标题、标签或提示词等字段。 */
 function classifyMatchedLine(rawLine) {
   const trimmed = String(rawLine || '').trim();
   if (!trimmed) return { kind: 'other', value: '' };
@@ -633,6 +655,7 @@ function classifyMatchedLine(rawLine) {
   return { kind: 'prompt', value: trimmed };
 }
 
+/** 结合头部指令、分级限制和搜索范围决定列表展示结果。 */
 export function evaluateFilePresentation(entry, maxRatingLevel = 'R-15') {
   const header = entry?.header || '';
   const meta = readFileHeaderMeta(header);
@@ -741,6 +764,7 @@ export function tokenizePromptText(text = '') {
   return ui.dye(tokens, DYE_LEGEND_MAP);
 }
 
+/** 使用解析后的提示词与参数重建可复制的绘图命令。 */
 export function buildDrawCommand(prompt, config = {}) {
   const prefix = String(config.botCommandPrefix || 'novelaiv5').trim() || 'novelaiv5';
   const p = prompt?.params || {};
@@ -756,6 +780,7 @@ export function buildDrawCommand(prompt, config = {}) {
   return `${prefix} draw${flags.length ? ` ${flags.join(' ')}` : ''}${pos ? ` ${pos}` : ''}${neg}`;
 }
 
+/** 定位已有备注或生成新增备注所需的最小编辑。 */
 export function buildUpdateNoteEdit(sourceText, nextNote) {
   const source = String(sourceText || '');
   const clean = String(nextNote || '').replace(/\r?\n/g, ' ').trim();
@@ -775,6 +800,7 @@ export function buildUpdateNoteEdit(sourceText, nextNote) {
   return [{ from: 0, to: 0, text: `@note: ${clean}${suffix}` }];
 }
 
+/** 将拖入的图片和分级追加到文档的图库区域。 */
 export function buildAddImageEdit(sourceText, { src, caption = '', rating = 'G' }) {
   const source = String(sourceText || '');
   const alt = formatImageAlt({ caption, rating });
@@ -783,6 +809,7 @@ export function buildAddImageEdit(sourceText, { src, caption = '', rating = 'G' 
   return [{ from: source.length, to: source.length, text: `${prefix}${line}\n` }];
 }
 
+/** 仅更新指定图片行的说明或分级，保留其他内容。 */
 export function buildUpdateImageEdit(sourceText, lineIndex, patch) {
   const parsed = parseNaiv5Document(sourceText);
   const target = parsed.images.find((item) => item.lineIndex === lineIndex);
@@ -799,6 +826,7 @@ export function buildUpdateImageEdit(sourceText, lineIndex, patch) {
   return [{ from: target.lineStart, to: target.lineEnd, text: parts.join(' | ') }];
 }
 
+/** 按原始行号删除指定图片，避免误删同地址的其他图片。 */
 export function buildDeleteImageEdit(sourceText, lineIndex) {
   const source = String(sourceText || '');
   const parsed = parseNaiv5Document(source);
